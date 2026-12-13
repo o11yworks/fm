@@ -44,8 +44,9 @@ export function App() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [inquiryTrack, setInquiryTrack] = useState<ServiceTrack>('reliability');
-  const [mailtoHref, setMailtoHref] = useState('mailto:frontiermoonshots@gmail.com');
 
   useEffect(() => {
     const meta = PAGE_META[route];
@@ -93,6 +94,8 @@ export function App() {
   const openModalFor = (track: ServiceTrack) => {
     setInquiryTrack(track);
     setSubmitted(false);
+    setSending(false);
+    setSubmitError(null);
     setModalOpen(true);
   };
 
@@ -301,49 +304,64 @@ export function App() {
             {submitted ? (
               <div style={{ display: 'grid', gap: 14 }}>
                 <p style={{ color: 'var(--accent-teal)', fontWeight: 600 }}>
-                  Inquiry ready for {TRACK_METADATA[inquiryTrack].label}.
+                  Inquiry sent to Frontier Moonshots ({TRACK_METADATA[inquiryTrack].label}).
                 </p>
                 <p style={{ fontSize: '0.92rem', color: 'var(--ink-secondary)' }}>
-                  Your email client should open a pre-filled message to{' '}
-                  <strong>frontiermoonshots@gmail.com</strong>. If it did not open
-                  automatically, click below or email us directly.
+                  Thank you—your project details have been delivered to{' '}
+                  <strong>frontiermoonshots@gmail.com</strong>. We typically respond
+                  within 1 business day.
                 </p>
-                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                  <a href={mailtoHref} className="btn-primary">
-                    Open Email Draft <ArrowRight size={16} />
-                  </a>
-                  <button
-                    type="button"
-                    className="btn-ghost"
-                    onClick={() => setModalOpen(false)}
-                  >
-                    Done
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => setModalOpen(false)}
+                >
+                  Done
+                </button>
               </div>
             ) : (
               <form
                 className="form-grid"
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
+                  setSending(true);
+                  setSubmitError(null);
                   const data = new FormData(e.currentTarget);
-                  const subject = `[Frontier Moonshots] Project Inquiry — ${String(data.get('organization') || 'New Client')}`;
-                  const body = [
-                    `Name: ${String(data.get('name') || '')}`,
-                    `Work Email: ${String(data.get('email') || '')}`,
-                    `Organization: ${String(data.get('organization') || '')}`,
-                    `Organization Type: ${String(data.get('orgType') || '')}`,
-                    `Primary Area: ${TRACK_METADATA[inquiryTrack].label}`,
-                    `Timeline: ${String(data.get('timeline') || '')}`,
-                    `Current Stack / Platform: ${String(data.get('stack') || 'N/A')}`,
-                    '',
-                    'Project Goals & Context:',
-                    String(data.get('notes') || ''),
-                  ].join('\n');
-                  const href = `mailto:frontiermoonshots@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-                  setMailtoHref(href);
-                  setSubmitted(true);
-                  window.location.href = href;
+                  const org = String(data.get('organization') || 'New Inquiry');
+                  const payload = {
+                    _subject: `[Frontier Moonshots] Project Inquiry — ${org}`,
+                    _replyto: String(data.get('email') || ''),
+                    _template: 'table',
+                    name: String(data.get('name') || ''),
+                    email: String(data.get('email') || ''),
+                    organization: org,
+                    organization_type: String(data.get('orgType') || ''),
+                    primary_area: TRACK_METADATA[inquiryTrack].label,
+                    timeline: String(data.get('timeline') || ''),
+                    current_stack: String(data.get('stack') || 'N/A'),
+                    goals_and_context: String(data.get('notes') || ''),
+                  };
+                  try {
+                    const res = await fetch(
+                      'https://formsubmit.co/ajax/frontiermoonshots@gmail.com',
+                      {
+                        method: 'POST',
+                        headers: {
+                          'Content-Type': 'application/json',
+                          Accept: 'application/json',
+                        },
+                        body: JSON.stringify(payload),
+                      },
+                    );
+                    if (!res.ok) throw new Error('Request failed');
+                    setSubmitted(true);
+                  } catch {
+                    setSubmitError(
+                      'Could not send automatically right now. Please try again or email frontiermoonshots@gmail.com directly.',
+                    );
+                  } finally {
+                    setSending(false);
+                  }
                 }}
               >
                 <div className="form-row">
@@ -440,8 +458,14 @@ export function App() {
                     placeholder="What challenges are you solving, and what does success look like?"
                   />
                 </div>
-                <button type="submit" className="btn-primary">
-                  Send Project Inquiry <ArrowRight size={16} />
+                {submitError && (
+                  <p style={{ fontSize: '0.84rem', color: '#B91C1C', fontWeight: 500 }}>
+                    {submitError}
+                  </p>
+                )}
+                <button type="submit" className="btn-primary" disabled={sending}>
+                  {sending ? 'Sending Inquiry...' : 'Send Project Inquiry'}{' '}
+                  <ArrowRight size={16} />
                 </button>
                 <p style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
                   Or email directly at{' '}

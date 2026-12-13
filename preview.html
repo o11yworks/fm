@@ -499,7 +499,8 @@ action.risk.param._risk_score = 45`,
           retentionDays: 90,
           modalOpen: false,
           submitted: false,
-          lastMailto: 'mailto:frontiermoonshots@gmail.com',
+          sending: false,
+          submitError: '',
         };
 
         window.addEventListener('keydown', (e) => {
@@ -1311,7 +1312,7 @@ action.risk.param._risk_score = 45`,
                 </div>
                 ${
                   state.submitted
-                    ? `<div style="display:grid;gap:14px"><p style="color:var(--accent-teal);font-weight:600">Inquiry ready for <strong>frontiermoonshots@gmail.com</strong>.</p><p style="font-size:0.92rem;color:var(--ink-secondary)">Your email client should open a pre-filled message. If it did not open automatically, click below or email us directly.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><a href="${esc(state.lastMailto)}" class="btn-primary">Open Email Draft &rarr;</a><button type="button" class="btn-ghost" data-close-modal="1">Done</button></div></div>`
+                    ? `<div style="display:grid;gap:14px"><p style="color:var(--accent-teal);font-weight:600">Inquiry sent to Frontier Moonshots.</p><p style="font-size:0.92rem;color:var(--ink-secondary)">Thank you—your project details have been delivered to <strong>frontiermoonshots@gmail.com</strong>. We typically respond within 1 business day.</p><button type="button" class="btn-primary" data-close-modal="1">Done</button></div>`
                     : `<form id="fm-modal-form" class="form-grid">
                         <div class="form-row">
                           <div class="form-field"><label>Your Name</label><input name="name" required maxlength="120" autocomplete="name" placeholder="Alex Rivera" /></div>
@@ -1351,7 +1352,8 @@ action.risk.param._risk_score = 45`,
                         </div>
                         <div class="form-field"><label>Current Stack or Platform</label><input name="stack" maxlength="240" placeholder="e.g., OpenTelemetry, Cribl, Splunk, Dynatrace, or Static PDFs / CMS" /></div>
                         <div class="form-field"><label>Project Goals &amp; Context</label><textarea name="notes" rows="3" maxlength="2000" placeholder="What challenges are you solving, and what does success look like?"></textarea></div>
-                        <button type="submit" class="btn-primary">Send Project Inquiry &rarr;</button>
+                        ${state.submitError ? `<p style="font-size:0.84rem;color:#B91C1C;font-weight:500">${esc(state.submitError)}</p>` : ''}
+                        <button type="submit" class="btn-primary" ${state.sending ? 'disabled' : ''}>${state.sending ? 'Sending Inquiry...' : 'Send Project Inquiry &rarr;'}</button>
                         <p style="font-size:0.8rem;color:var(--ink-muted)">Or email directly at <a href="mailto:frontiermoonshots@gmail.com" style="color:var(--accent-primary);font-weight:600">frontiermoonshots@gmail.com</a> — typical response within 1 business day.</p>
                       </form>`
                 }
@@ -1472,27 +1474,40 @@ action.risk.param._risk_score = 45`,
 
           const form = root.querySelector('#fm-modal-form');
           if (form) {
-            form.addEventListener('submit', (e) => {
+            form.addEventListener('submit', async (e) => {
               e.preventDefault();
+              state.sending = true;
+              state.submitError = '';
               const data = new FormData(form);
-              const subject = '[Frontier Moonshots] Project Inquiry — ' + String(data.get('organization') || 'New Client');
-              const body = [
-                'Name: ' + String(data.get('name') || ''),
-                'Work Email: ' + String(data.get('email') || ''),
-                'Organization: ' + String(data.get('organization') || ''),
-                'Organization Type: ' + String(data.get('orgType') || ''),
-                'Primary Area: ' + String(data.get('track') || ''),
-                'Timeline: ' + String(data.get('timeline') || ''),
-                'Current Stack / Platform: ' + String(data.get('stack') || 'N/A'),
-                '',
-                'Project Goals & Context:',
-                String(data.get('notes') || ''),
-              ].join('\n');
-              const href = 'mailto:frontiermoonshots@gmail.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
-              state.lastMailto = href;
-              state.submitted = true;
+              const org = String(data.get('organization') || 'New Inquiry');
+              const payload = {
+                _subject: '[Frontier Moonshots] Project Inquiry — ' + org,
+                _replyto: String(data.get('email') || ''),
+                _template: 'table',
+                name: String(data.get('name') || ''),
+                email: String(data.get('email') || ''),
+                organization: org,
+                organization_type: String(data.get('orgType') || ''),
+                primary_area: String(data.get('track') || ''),
+                timeline: String(data.get('timeline') || ''),
+                current_stack: String(data.get('stack') || 'N/A'),
+                goals_and_context: String(data.get('notes') || ''),
+              };
               render();
-              window.location.href = href;
+              try {
+                const res = await fetch('https://formsubmit.co/ajax/frontiermoonshots@gmail.com', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                  body: JSON.stringify(payload),
+                });
+                if (!res.ok) throw new Error('Request failed');
+                state.submitted = true;
+              } catch {
+                state.submitError = 'Could not send automatically right now. Please try again or email frontiermoonshots@gmail.com directly.';
+              } finally {
+                state.sending = false;
+                render();
+              }
             });
           }
 
