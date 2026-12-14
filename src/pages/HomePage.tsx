@@ -56,7 +56,7 @@ export function HomePage({ onNavigate, onOpenModal }: HomePageProps) {
             <div className="eyebrow-pill">
               <span>Observability · Civic Tech · Open Tools</span>
             </div>
-            <h1>Turning Complex Data Into Operational Clarity.</h1>
+            <h1>Turning complex ideas and data into clarity, knowledge, and impact.</h1>
             <p className="hero-sub">{COMPANY_IDENTITY.heroStatement}</p>
             <div className="hero-actions">
               <button

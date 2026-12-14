@@ -90,7 +90,7 @@ export const COMPANY_IDENTITY = {
   legalBrand: 'Frontier Moonshots LLC, USA',
   shortBrand: 'FM',
   tagline:
-    'Turning Complex Data Into Operational Clarity for Enterprises & Mission-Driven Organizations',
+    'Turning complex ideas and data into clarity, knowledge, and impact.',
   heroStatement:
     'Frontier Moonshots turns complex data into operational clarity—enabling reliability and security resilience for technical enterprises, and powering digital research, tools, portals, and knowledge platforms for mission-driven organizations.',
   foundationalProblem: {

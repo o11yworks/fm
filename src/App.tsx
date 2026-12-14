@@ -8,7 +8,7 @@ import { ObservabilityPage } from './pages/ObservabilityPage';
 
 const PAGE_META: Record<PageRoute, { title: string; description: string }> = {
   home: {
-    title: 'Frontier Moonshots — Turning Complex Data Into Operational Clarity',
+    title: 'Frontier Moonshots — Turning complex ideas and data into clarity, knowledge, and impact.',
     description:
       'Frontier Moonshots delivers reliability and security observability for technical enterprises, and civic tech portals, data research, and knowledge platforms for mission-driven non-profits.',
   },
